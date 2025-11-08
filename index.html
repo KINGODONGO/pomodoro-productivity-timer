@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Productivity Timer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f7fa;
+            --text-primary: #2d3748;
+            --text-secondary: #718096;
+            --accent-color: #667eea;
+            --accent-hover: #5568d3;
+            --border-color: #e2e8f0;
+            --success-color: #48bb78;
+            --danger-color: #f56565;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1a202c;
+            --bg-secondary: #2d3748;
+            --text-primary: #f7fafc;
+            --text-secondary: #cbd5e0;
+            --border-color: #4a5568;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        body.fullscreen {
+            padding: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            color: var(--accent-color);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            width: 45px;
+            height: 45px;
+            border: none;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s;
+            box-shadow: var(--shadow);
+        }
+
+        .icon-btn:hover {
+            transform: translateY(-2px);
+            background: var(--accent-color);
+            color: white;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .timer-section {
+            background: var(--bg-primary);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .mode-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .mode-tab {
+            padding: 10px 20px;
+            border: 2px solid var(--border-color);
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .mode-tab.active {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        .timer-display {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring-circle {
+            stroke: var(--border-color);
+            fill: transparent;
+            stroke-width: 8;
+        }
+
+        .progress-ring-progress {
+            stroke: var(--accent-color);
+            fill: transparent;
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s linear;
+        }
+
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 56px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .timer-controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .control-btn {
+            padding: 15px 35px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .start-btn {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(72, 187, 120, 0.3);
+        }
+
+        .pause-btn {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        .pause-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .reset-btn {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .reset-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 101, 101, 0.3);
+        }
+
+        .session-counter {
+            font-size: 18px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .settings-panel {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+        }
+
+        .settings-panel.active {
+            display: block;
+        }
+
+        .setting-group {
+            margin-bottom: 15px;
+        }
+
+        .setting-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .setting-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 16px;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--bg-primary);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+        }
+
+        .card h2 {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: var(--accent-color);
+        }
+
+        .task-input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .task-input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .add-task-btn {
+            padding: 12px 20px;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .add-task-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .task-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+
+        .task-item:hover {
+            transform: translateX(5px);
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .task-text {
+            flex: 1;
+            font-size: 14px;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            opacity: 0.5;
+        }
+
+        .delete-task-btn {
+            background: var(--danger-color);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        .quote-container {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            font-style: italic;
+            color: var(--text-secondary);
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .quote-container.active {
+            display: block;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-primary);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: var(--shadow);
+        }
+
+        .modal-content h2 {
+            font-size: 32px;
+            margin-bottom: 15px;
+            color: var(--accent-color);
+        }
+
+        .modal-content p {
+            font-size: 18px;
+            color: var(--text-secondary);
+        }
+
+        .modal-close-btn {
+            margin-top: 20px;
+            padding: 12px 30px;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        body.fullscreen .header,
+        body.fullscreen .sidebar,
+        body.fullscreen .main-content {
+            grid-template-columns: 1fr;
+        }
+
+        body.fullscreen .timer-section {
+            height: 100vh;
+            border-radius: 0;
+            justify-content: center;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .timer-display {
+                width: 250px;
+                height: 250px;
+            }
+
+            .timer-text {
+                font-size: 48px;
+            }
+
+            .control-btn {
+                padding: 12px 25px;
+                font-size: 14px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body data-theme="light">
+    <div class="container">
+        <div class="header">
+            <h1>🍅 Pomodoro Timer</h1>
+            <div class="header-controls">
+                <button class="icon-btn" id="themeToggle" title="Toggle Dark Mode">🌙</button>
+                <button class="icon-btn" id="settingsToggle" title="Settings">⚙️</button>
+                <button class="icon-btn" id="fullscreenToggle" title="Fullscreen">⛶</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="timer-section">
+                <div class="mode-tabs">
+                    <button class="mode-tab active" data-mode="work">Work</button>
+                    <button class="mode-tab" data-mode="break">Short Break</button>
+                    <button class="mode-tab" data-mode="longBreak">Long Break</button>
+                </div>
+
+                <div class="timer-display">
+                    <svg class="progress-ring" width="300" height="300">
+                        <circle class="progress-ring-circle" cx="150" cy="150" r="140"></circle>
+                        <circle class="progress-ring-progress" cx="150" cy="150" r="140" id="progressCircle"></circle>
+                    </svg>
+                    <div class="timer-text" id="timerText">25:00</div>
+                </div>
+
+                <div class="session-counter" id="sessionCounter">Session 1 of 4</div>
+
+                <div class="timer-controls">
+                    <button class="control-btn start-btn" id="startBtn">Start</button>
+                    <button class="control-btn pause-btn" id="pauseBtn" style="display: none;">Pause</button>
+                    <button class="control-btn reset-btn" id="resetBtn">Reset</button>
+                </div>
+
+                <div class="settings-panel" id="settingsPanel">
+                    <div class="setting-group">
+                        <label>Work Duration (minutes)</label>
+                        <input type="number" id="workDuration" value="25" min="1" max="60">
+                    </div>
+                    <div class="setting-group">
+                        <label>Short Break (minutes)</label>
+                        <input type="number" id="breakDuration" value="5" min="1" max="30">
+                    </div>
+                    <div class="setting-group">
+                        <label>Long Break (minutes)</label>
+                        <input type="number" id="longBreakDuration" value="15" min="1" max="60">
+                    </div>
+                </div>
+
+                <div class="quote-container" id="quoteContainer">
+                    <p id="quoteText"></p>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <h2>📝 Tasks</h2>
+                    <div class="task-input-container">
+                        <input type="text" class="task-input" id="taskInput" placeholder="Add a task...">
+                        <button class="add-task-btn" id="addTaskBtn">Add</button>
+                    </div>
+                    <div class="task-list" id="taskList"></div>
+                </div>
+
+                <div class="card">
+                    <h2>📊 Today's Stats</h2>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value" id="sessionsCompleted">0</div>
+                            <div class="stat-label">Sessions</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="totalFocusTime">0m</div>
+                            <div class="stat-label">Focus Time</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="tasksCompleted">0</div>
+                            <div class="stat-label">Tasks Done</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="currentStreak">0</div>
+                            <div class="stat-label">Streak</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="completionModal">
+        <div class="modal-content">
+            <h2>🎉 Session Complete!</h2>
+            <p id="modalMessage">Great work! Time for a break.</p>
+            <button class="modal-close-btn" id="modalCloseBtn">Continue</button>
+        </div>
+    </div>
+
+    <script>
+        // Audio context for notification sounds
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playNotificationSound() {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        // Motivational quotes
+        const quotes = [
+            "Take a deep breath and relax. You've earned it!",
+            "Rest is not idleness. It's essential for productivity.",
+            "A break is not a waste of time. It's an investment.",
+            "Step away from your work and let your mind wander.",
+            "Your break time is your recharge time.",
+            "Rest when you're weary. Refresh and renew yourself.",
+            "Take care of yourself. You deserve this break.",
+            "Pause. Breathe. Reflect. Continue.",
+            "Even the best machines need downtime.",
+            "Your mind needs rest to perform at its best."
+        ];
+
+        // State
+        let currentMode = 'work';
+        let timeLeft = 25 * 60;
+        let isRunning = false;
+        let interval = null;
+        let currentSession = 1;
+        let totalSessions = 0;
+        let totalFocusMinutes = 0;
+        let completedTasks = 0;
+        let currentStreak = 0;
+
+        // Elements
+        const timerText = document.getElementById('timerText');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const sessionCounter = document.getElementById('sessionCounter');
+        const progressCircle = document.getElementById('progressCircle');
+        const modeTabs = document.querySelectorAll('.mode-tab');
+        const themeToggle = document.getElementById('themeToggle');
+        const settingsToggle = document.getElementById('settingsToggle');
+        const fullscreenToggle = document.getElementById('fullscreenToggle');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const workDurationInput = document.getElementById('workDuration');
+        const breakDurationInput = document.getElementById('breakDuration');
+        const longBreakDurationInput = document.getElementById('longBreakDuration');
+        const taskInput = document.getElementById('taskInput');
+        const addTaskBtn = document.getElementById('addTaskBtn');
+        const taskList = document.getElementById('taskList');
+        const quoteContainer = document.getElementById('quoteContainer');
+        const quoteText = document.getElementById('quoteText');
+        const completionModal = document.getElementById('completionModal');
+        const modalMessage = document.getElementById('modalMessage');
+        const modalCloseBtn = document.getElementById('modalCloseBtn');
+
+        // Progress ring setup
+        const radius = 140;
+        const circumference = 2 * Math.PI * radius;
+        progressCircle.style.strokeDasharray = circumference;
+        progressCircle.style.strokeDashoffset = 0;
+
+        function updateTimer() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerText.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            const initialTime = getDuration(currentMode) * 60;
+            const progress = (initialTime - timeLeft) / initialTime;
+            const offset = circumference * (1 - progress);
+            progressCircle.style.strokeDashoffset = offset;
+        }
+
+        function getDuration(mode) {
+            if (mode === 'work') return parseInt(workDurationInput.value);
+            if (mode === 'break') return parseInt(breakDurationInput.value);
+            return parseInt(longBreakDurationInput.value);
+        }
+
+        function startTimer() {
+            if (!isRunning) {
+                isRunning = true;
+                startBtn.style.display = 'none';
+                pauseBtn.style.display = 'inline-block';
+                
+                interval = setInterval(() => {
+                    timeLeft--;
+                    updateTimer();
+                    
+                    if (timeLeft <= 0) {
+                        completeSession();
+                    }
+                }, 1000);
+            }
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            clearInterval(interval);
+            startBtn.style.display = 'inline-block';
+            pauseBtn.style.display = 'none';
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            timeLeft = getDuration(currentMode) * 60;
+            updateTimer();
+        }
+
+        function completeSession() {
+            pauseTimer();
+            playNotificationSound();
+            
+            if (currentMode === 'work') {
+                totalSessions++;
+                totalFocusMinutes += getDuration('work');
+                currentStreak++;
+                updateStats();
+                
+                if (currentSession % 4 === 0) {
+                    modalMessage.textContent = 'Great work! Time for a long break.';
+                    switchMode('longBreak');
+                } else {
+                    modalMessage.textContent = 'Great work! Time for a short break.';
+                    switchMode('break');
+                }
+                
+                showRandomQuote();
+                currentSession++;
+            } else {
+                modalMessage.textContent = 'Break over! Ready to focus again?';
+                switchMode('work');
+            }
+            
+            sessionCounter.textContent = `Session ${currentSession} of 4`;
+            completionModal.classList.add('active');
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            timeLeft = getDuration(mode) * 60;
+            updateTimer();
+            
+            modeTabs.forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.dataset.mode === mode) {
+                    tab.classList.add('active');
+                }
+            });
+            
+            if (mode === 'work') {
+                quoteContainer.classList.remove('active');
+            } else {
+                quoteContainer.classList.add('active');
+            }
+        }
+
+        function showRandomQuote() {
+            const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+            quoteText.textContent = `"${randomQuote}"`;
+        }
+
+        function updateStats() {
+            document.getElementById('sessionsCompleted').textContent = totalSessions;
+            document.getElementById('totalFocusTime').textContent = `${totalFocusMinutes}m`;
+            document.getElementById('tasksCompleted').textContent = completedTasks;
+            document.getElementById('currentStreak').textContent = currentStreak;
+        }
+
+        // Task management
+        function addTask() {
+            const taskText = taskInput.value.trim();
+            if (taskText) {
+                const taskItem = document.createElement('div');
+                taskItem.className = 'task-item';
+                taskItem.innerHTML = `
+                    <input type="checkbox" class="task-checkbox">
+                    <span class="task-text">${taskText}</span>
+                    <button class="delete-task-btn">Delete</button>
+                `;
+                
+                const checkbox = taskItem.querySelector('.task-checkbox');
+                checkbox.addEventListener('change', () => {
+                    taskItem.classList.toggle('completed');
+                    if (checkbox.checked) {
+                        completedTasks++;
+                        updateStats();
+                    } else {
+                        completedTasks--;
+                        updateStats();
+                    }
+                });
+                
+                const deleteBtn = taskItem.querySelector('.delete-task-btn');
+                deleteBtn.addEventListener('click', () => {
+                    if (taskItem.classList.contains('completed')) {
+                        completedTasks--;
+                        updateStats();
+                    }
+                    taskItem.remove();
+                });
+                
+                taskList.appendChild(taskItem);
+                taskInput.value = '';
+            }
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startTimer);
+        pauseBtn.addEventListener('click', pauseTimer);
+        resetBtn.addEventListener('click', resetTimer);
+
+        modeTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                if (!isRunning) {
+                    switchMode(tab.dataset.mode);
+                }
+            });
+        });
+
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.body.setAttribute('data-theme', newTheme);
+            themeToggle.textContent = newTheme === 'light' ? '🌙' : '☀️';
+        });
+
+        settingsToggle.addEventListener('click', () => {
+            settingsPanel.classList.toggle('active');
+        });
+
+        fullscreenToggle.addEventListener('click', () => {
+            document.body.classList.toggle('fullscreen');
+        });
+
+        [workDurationInput, breakDurationInput, longBreakDurationInput].forEach(input => {
+            input.addEventListener('change', () => {
+                if (!isRunning) {
+                    resetTimer();
+                }
+            });
+        });
+
+        addTaskBtn.addEventListener('click', addTask);
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+
+        modalCloseBtn.addEventListener('click', () => {
+            completionModal.classList.remove('active');
+            if (currentMode !== 'work') {
+                startTimer();
+            }
+        });
+
+        // Initialize
+        updateTimer();
+        updateStats();
+    </script>
+</body>
+</html>
